@@ -1,0 +1,41 @@
+name: IPTV Multi-Channel HD Upscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upscale:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gerekli Paketleri Yükle
+        run: |
+          sudo apt update
+          sudo apt install -y ffmpeg nodejs npm
+          sudo npm install -g localtunnel
+
+      - name: Canlı Yayınları Başlat ve Link Üret
+        run: |
+          mkdir -p /tmp/hls
+          
+          # 1. KANAL: Disney Channel
+          ffmpeg -re -i "http://78.108.244.134:8899/disney" \
+            -vf "scale=1920:1080:flags=lanczos,fps=50" \
+            -c:v libx264 -preset ultrafast -b:v 3500k \
+            -c:a copy \
+            -f hls -hls_time 2 -hls_list_size 5 -hls_flags delete_segments \
+            /tmp/hls/disney.m3u8 &
+
+          # 2. KANAL: Nickelodeon
+          ffmpeg -re -i "https://shift03.isp.bg/Nickelodeon/index.m3u8" \
+            -vf "scale=1920:1080:flags=lanczos,fps=50" \
+            -c:v libx264 -preset ultrafast -b:v 3500k \
+            -c:a copy \
+            -f hls -hls_time 2 -hls_list_size 5 -hls_flags delete_segments \
+            /tmp/hls/nickelodeon.m3u8 &
+
+          # Yerel sunucuyu aç
+          npx http-server /tmp/hls -p 8080 --cors &
+          sleep 5
+
+          # Tünel linkini al
+          lt --port 8080
