@@ -1,6 +1,8 @@
 name: IPTV Multi-Channel HD Upscale
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -17,13 +19,13 @@ jobs:
         run: |
           mkdir -p /tmp/hls
           
-          # 1. KANAL: Disney Channel
+          # 1. KANAL: Disney
           ffmpeg -re -i "http://78.108.244.134:8899/disney" \
             -vf "scale=1920:1080:flags=lanczos,fps=50" \
             -c:v libx264 -preset ultrafast -b:v 3500k \
             -c:a copy \
             -f hls -hls_time 2 -hls_list_size 5 -hls_flags delete_segments \
-            /tmp/hls/disney.m3u8 &
+            /tmp/hls/disney.m3u8 > /dev/null 2>&1 &
 
           # 2. KANAL: Nickelodeon
           ffmpeg -re -i "https://shift03.isp.bg/Nickelodeon/index.m3u8" \
@@ -31,11 +33,14 @@ jobs:
             -c:v libx264 -preset ultrafast -b:v 3500k \
             -c:a copy \
             -f hls -hls_time 2 -hls_list_size 5 -hls_flags delete_segments \
-            /tmp/hls/nickelodeon.m3u8 &
+            /tmp/hls/nickelodeon.m3u8 > /dev/null 2>&1 &
 
-          # Yerel sunucuyu aç
-          npx http-server /tmp/hls -p 8080 --cors &
-          sleep 5
+          # Yerel HTTP sunucusu
+          npx http-server /tmp/hls -p 8080 --cors > /dev/null 2>&1 &
+          sleep 4
 
-          # Tünel linkini al
+          echo "=========================================="
+          echo "YAYIN LINKLERI HAZIRLANIYOR..."
+          echo "=========================================="
+
           lt --port 8080
